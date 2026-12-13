@@ -168,12 +168,13 @@ async function api(path, url, ctx) {
     return json(parseGameDetails(html), 200, 3600);
   }
 
-  // /api/games/locations  POST {urls:[...]}  – Spielorte für bis zu 25 Spiele auf einmal
+  // /api/locations?ids=ID1,ID2 – Spielorte für bis zu 25 Spiele auf einmal (Spiel-IDs von fussball.de)
   if (p[1] === 'locations') {
-    const urls = (q.get('urls') || '').split(',').filter((u) => /^https:\/\/www\.fussball\.de\/spiel\//.test(u)).slice(0, 25);
+    const ids = (q.get('ids') || '').split(',').map((x) => x.trim()).filter((x) => /^[A-Z0-9]{10,40}$/i.test(x)).slice(0, 25);
     const out = {};
-    await Promise.all(urls.map(async (u) => {
-      try { out[u] = parseGameDetails(await grab(u, 86400, ctx)); } catch (e) { out[u] = { location: '', error: String(e.message || e) }; }
+    await Promise.all(ids.map(async (id) => {
+      try { out[id] = parseGameDetails(await grab(`${BASE}/spiel/-/-/spiel/${id}`, 86400, ctx)); }
+      catch (e) { out[id] = { location: '', error: String(e.message || e) }; }
     }));
     return json(out, 200, 3600);
   }

@@ -76,7 +76,11 @@ const API = {
   teams: (id) => getJSON(`/api/club/${encodeURIComponent(id)}/teams`),
   clubGames: (id, w = 'next') => getJSON(`/api/club/${encodeURIComponent(id)}/${w}`),
   teamGames: (id, w = 'next') => getJSON(`/api/team/${encodeURIComponent(id)}/${w}`),
-  locations: (urls) => getJSON(`/api/locations?urls=${urls.map(encodeURIComponent).join(',')}`),
+  locations: async (urls) => {
+    const id = (u) => (u || '').replace(/\/+$/, '').split('/').pop();
+    const r = await getJSON(`/api/locations?ids=${urls.map(id).map(encodeURIComponent).join(',')}`);
+    return Object.fromEntries(urls.map((u) => [u, r[id(u)] || null]));
+  },
 };
 
 async function geocode(q) {

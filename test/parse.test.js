@@ -15,6 +15,6 @@ assert.equal(games.length, 2);
 assert.equal(games[0].date, '2024-05-25'); assert.equal(games[0].time, '15:30'); assert.equal(games[0].ageGroup, 'Herren'); assert.equal(games[0].id, 'G1'); assert.ok(games[0].hasResult);
 assert.equal(games[1].status, 'Abgesagt'); assert.equal(games[1].home, 'H2'); assert.equal(games[1].competition, 'Kreisklasse');
 
-const det = parseGameDetails(`<section id="stage"><a class="location" href="https://maps.google.com/?q=x">Rasenplatz, Sportpark Nord, Weg 1, 55116 Mainz</a></section>`);
+const det = parseGameDetails(`<section id="stage"><a href="https://maps.google.com/?q=x" class="location">Rasenplatz, Sportpark Nord, Weg 1, 55116 Mainz</a></section>`);
 assert.equal(det.surface, 'Rasenplatz'); assert.ok(det.location.includes('Sportpark Nord'));
 console.log('Alle Parser-Tests bestanden');

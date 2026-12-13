@@ -28,7 +28,7 @@ async function grab(url, ttl, ctx) {
   const hit = await cache.match(key);
   if (hit) return hit.text();
   const res = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'de-DE,de' } });
-  if (!res.ok) throw new Error(`fussball.de antwortet mit ${res.status}`);
+  if (!res.ok) throw new Error(`fussball.de antwortet mit ${res.status} (${url.replace(BASE, '')})`);
   const body = await res.text();
   const copy = new Response(body, { headers: { 'cache-control': `public, max-age=${ttl}` } });
   ctx.waitUntil(cache.put(key, copy));
@@ -118,15 +118,12 @@ function parseGames(html) {
 }
 
 function parseGameDetails(html) {
-  const d = parseHTML(html).document;
-  const loc = d.querySelector('#stage a.location') || d.querySelector('a.location');
-  let location = txt(loc);
-  const kind = (location.match(/^(Rasenplatz|Kunstrasenplatz|Hartplatz|Ascheplatz|Halle|Kunstrasen)[^,]*/i) || [''])[0];
-  return {
-    location,
-    surface: kind,
-    mapsUrl: abs(loc?.getAttribute('href') || ''),
-  };
+  // Regex statt DOM: Spielseiten sind groß und enthalten Vorlagen-Reste, die Parser stören können.
+  const m = html.match(/<a[^>]*class="[^"]*\blocation\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+  const href = m ? (m[0].match(/href="([^"]*)"/i) || [])[1] : '';
+  const location = m ? m[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  const kind = (location.match(/^(Rasenplatz|Kunstrasenplatz|Hartplatz|Ascheplatz|Halle|Kunstrasen|Kleinfeld)[^,]*/i) || [''])[0];
+  return { location, surface: kind, mapsUrl: abs(href || '') };
 }
 
 // ---------- Routen ----------
@@ -176,7 +173,7 @@ async function api(path, url, ctx) {
     const urls = (q.get('urls') || '').split(',').filter((u) => /^https:\/\/www\.fussball\.de\/spiel\//.test(u)).slice(0, 25);
     const out = {};
     await Promise.all(urls.map(async (u) => {
-      try { out[u] = parseGameDetails(await grab(u, 86400, ctx)); } catch { out[u] = null; }
+      try { out[u] = parseGameDetails(await grab(u, 86400, ctx)); } catch (e) { out[u] = { location: '', error: String(e.message || e) }; }
     }));
     return json(out, 200, 3600);
   }
